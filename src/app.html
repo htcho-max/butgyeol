@@ -572,6 +572,7 @@ input[type=range]{accent-color:var(--accent);width:100%}
       <button class="mitem" id="xTl"><b>타임랩스 영상</b><span>그린 과정을 짧은 영상으로 · 지금 <span id="tlCount">0</span>장 모임</span></button>
       <button class="mitem" id="xShare"><b>공유 · 다른 기기로 보내기</b><span>작품 파일(.json)을 메신저·드라이브·Quick Share 로 보내요 · 받은 기기에서 보관함 → 파일 열기</span></button>
       <button class="mitem" id="xShareImg"><b>이미지 공유</b><span>PNG 로 바로 공유</span></button>
+      <button class="mitem" id="xTown"><b>🏛️ 프렌들리 타운 미술관에 걸기</b><span>타운이 열리면 제목을 붙여 가족 미술관에 걸어요</span></button>
       <button class="mitem" id="xWork"><b>작품 파일 (.json)</b><span>붓결에서 레이어째 다시 열 수 있는 백업</span></button>
     </div>
 
@@ -722,7 +723,7 @@ input[type=range]{accent-color:var(--accent);width:100%}
 <script>
 (()=>{
 "use strict";
-const VERSION='v2.8.1';
+const VERSION='v2.9.0';
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const IN_ARTIFACT=!!window.claude;
@@ -1675,6 +1676,13 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#morePop,#bMor
 async function shareFile(name,blob,type){try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:curName});return true;}}catch(err){if(err&&err.name==='AbortError')return true;}
   const ok=await saveFile(name,blob);if(ok)toast('공유를 쓸 수 없어서 파일로 저장했어요 · 이 파일을 다른 기기로 옮겨 보관함 → 파일 열기',5000);return ok;}
 $('#xShare').onclick=async()=>{expPop.hidden=true;settleTF();await flushSave();const obj=await recWithData(memRecord());obj.name=curName;if(await shareFile(`${safeName(curName)}.json`,new Blob([JSON.stringify(obj)],{type:'application/json'}),'application/json'))markBackup();};
+// 프렌들리 타운 미술관에 걸기: 타운을 #hangart 로 열고, 타운이 'town-ready' 를 보내면 그림(JPEG 데이터 주소)을 postMessage 로 보냄
+$('#xTown').onclick=()=>{expPop.hidden=true;settleTF();const c=merged(),sc=Math.min(1,1200/c.width,1200/c.height),w=Math.max(1,Math.round(c.width*sc)),h=Math.max(1,Math.round(c.height*sc));
+  const o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(c,0,0,w,h);const img=o.toDataURL('image/jpeg',.9);
+  const T='https://town.hyuntae00.workers.dev',win=window.open(T+'/#hangart','_blank');if(!win){toast('타운을 열지 못했어요. 팝업 차단을 풀어 주세요');return;}
+  toast('프렌들리 타운을 여는 중… 타운에 들어가면 걸 수 있어요');let sent=false;
+  const onMsg=e=>{if(e.origin!==T||!e.data||e.data.type!=='town-ready'||sent)return;sent=true;win.postMessage({type:'butgyeol-art',img,title:String(curName||'').slice(0,16)},T);removeEventListener('message',onMsg);};
+  addEventListener('message',onMsg);setTimeout(()=>removeEventListener('message',onMsg),300000);};
 $('#xShareImg').onclick=async()=>{expPop.hidden=true;settleTF();const c=merged(),b=await toBlob(c,'image/png');if(b)shareFile(`${safeName(curName)}.png`,b,'image/png');};
 
 /* ---------- 3D 포즈 인형: 관절마다 회전(3×3)을 가진 뼈대. 화면에서 끌어 돌리고, 캔버스에 넣으면 새 레이어에 그려 줌 ---------- */
